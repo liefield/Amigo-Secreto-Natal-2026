@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Secreto de Família</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow { animation: floatSlow 3s ease-in-out infinite; }
+    .card-reveal {
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-rose-950 via-red-900 to-amber-950 text-slate-800 antialiased selection:bg-amber-200 selection:text-red-950">
+
+  <!-- ================= MODO ORGANIZADOR ================= -->
+  <main id="organizer-view" class="hidden max-w-3xl mx-auto px-4 py-8 sm:py-12">
+    <header class="text-center text-white mb-8">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-amber-200 text-xs font-semibold tracking-wide uppercase mb-3">
+        <span>🎄 Natal em Família</span>
+        <span>•</span>
+        <span>Sigilo Garantido</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Amigo Secreto Virtual</h1>
+      <p class="text-red-100/80 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+        Cadastre os participantes, defina casais que não podem se tirar e gere links individuais fechados para cada pessoa abrir no celular.
+      </p>
+    </header>
+
+    <!-- Regras do Evento -->
+    <section class="bg-white/95 backdrop-blur rounded-2xl shadow-xl p-5 sm:p-6 mb-6 border border-amber-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>📋</span> Regras do Sorteio
+        </h2>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+          Bloqueio entre casais ativo
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Valor Máximo</label>
+          <input id="rule-budget" type="text" value="Até R$ 80,00"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data da Troca</label>
+          <input id="rule-date" type="text" value="Natal (24 ou 25/12)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Cadastro de Participantes -->
+    <section class="bg-white/95 backdrop-blur rounded-2xl shadow-xl p-5 sm:p-6 mb-6 border border-amber-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>👨‍👩‍👧‍👦</span> Participantes (<span id="count-badge">0</span>)
+        </h2>
+        <button type="button" onclick="loadSampleFamily()"
+          class="text-xs font-semibold text-red-700 hover:text-red-900 underline underline-offset-2">
+          Carregar Exemplo de Família
+        </button>
+      </div>
+
+      <form id="add-form" onsubmit="addParticipant(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5">
+        <div class="sm:col-span-4">
+          <input id="input-name" type="text" placeholder="Nome (ex: Bruno)" required
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+        <div class="sm:col-span-3">
+          <input id="input-couple" type="text" placeholder="Grupo/Casal (ex: Casal 1)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+        <div class="sm:col-span-3">
+          <input id="input-wish" type="text" placeholder="Dica de presente (opcional)"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-600" />
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit"
+            class="w-full h-full rounded-xl bg-red-700 hover:bg-red-800 active:scale-[0.99] text-white font-semibold text-sm py-2.5 px-4 transition shadow-sm">
+            + Add
+          </button>
+        </div>
+      </form>
+
+      <p class="text-xs text-slate-500 mb-4">
+        💡 <strong>Como bloquear casais:</strong> Coloque o mesmo identificador na coluna <em>Grupo/Casal</em> para duas pessoas (ex.: <code>Casal 1</code> para marido e esposa). Quem tiver o mesmo grupo não tira um ao outro.
+      </p>
+
+      <div id="participants-list" class="space-y-2.5"></div>
+
+      <div id="empty-state" class="text-center py-8 text-slate-400 text-sm border-2 border-dashed border-slate-200 rounded-xl">
+        Nenhum participante adicionado ainda. Cadastre pelo menos 3 pessoas acima.
+      </div>
+
+      <div id="error-box" class="hidden mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium"></div>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button type="button" onclick="runDraw()"
+          class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-6 text-sm sm:text-base shadow-lg shadow-emerald-900/20 transition flex items-center justify-center gap-2">
+          <span>🎲</span> Realizar Sorteio Sigiloso
+        </button>
+        <button type="button" onclick="clearAll()"
+          class="rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 font-semibold py-3.5 px-4 text-sm transition">
+          Limpar Lista
+        </button>
+      </div>
+    </section>
+
+    <!-- Resultado para Envio (Sigiloso) -->
+    <section id="results-section" class="hidden bg-white/95 backdrop-blur rounded-2xl shadow-xl p-5 sm:p-6 border border-amber-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span>🔒</span> Links Individuais Prontos
+        </h2>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+          Oculto para o organizador
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 mb-5">
+        Os pares sorteados estão codificados nos links abaixo para que você também possa participar sem saber quem tirou quem. Envie cada link exclusivamente para a respectiva pessoa.
+      </p>
+
+      <div id="links-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- ================= MODO REVELAÇÃO NO CELULAR ================= -->
+  <main id="reveal-view" class="hidden min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-2xl p-6 sm:p-8 text-center border border-amber-200">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-bold uppercase tracking-wide mb-4">
+        <span>🎄</span> Amigo Secreto de Família
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        Olá, <span id="rev-giver" class="text-red-700">Participante</span>!
+      </h1>
+      <p class="text-sm text-slate-600 mt-1.5">
+        Seu convite individual chegou. Certifique-se de que ninguém está olhando para a tela antes de abrir.
+      </p>
+
+      <!-- Resumo das Regras -->
+      <div class="mt-5 grid grid-cols-2 gap-2.5 text-left bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 text-xs">
+        <div>
+          <span class="block text-slate-500 font-medium">Valor Máximo</span>
+          <strong id="rev-budget" class="text-slate-900 text-sm">Até R$ 80,00</strong>
+        </div>
+        <div>
+          <span class="block text-slate-500 font-medium">Troca</span>
+          <strong id="rev-date" class="text-slate-900 text-sm">Natal (24 ou 25/12)</strong>
+        </div>
+      </div>
+
+      <!-- Envelope Fechado -->
+      <div id="envelope-closed" class="mt-7">
+        <button type="button" onclick="openEnvelope()"
+          class="w-full py-8 px-6 rounded-2xl bg-gradient-to-br from-red-700 to-rose-900 hover:from-red-600 hover:to-rose-800 text-white shadow-xl shadow-red-950/30 transition transform active:scale-95 flex flex-col items-center justify-center gap-2 border-2 border-amber-300/40">
+          <span class="text-5xl float-slow">🎁</span>
+          <span class="text-base font-extrabold tracking-wide mt-1">TOQUE PARA REVELAR</span>
+          <span class="text-xs text-amber-200/90">Seu amigo secreto está aqui dentro</span>
+        </button>
+      </div>
+
+      <!-- Cartão Revelado -->
+      <div id="envelope-opened" class="hidden mt-7 card-reveal">
+        <div class="p-6 rounded-2xl bg-gradient-to-br from-emerald-50 to-amber-50 border-2 border-emerald-500/40 shadow-inner">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Você tirou:</span>
+          <div id="rev-receiver" class="text-3xl sm:text-4xl font-black text-slate-900 my-2 break-words">
+            Nome Sorteado
+          </div>
+          <div id="rev-wish-box" class="mt-3 pt-3 border-t border-emerald-200/80 text-xs sm:text-sm text-slate-700">
+            <span class="font-semibold text-emerald-800">💡 Dica de presente:</span>
+            <span id="rev-wish">Livre escolha dentro do valor!</span>
+          </div>
+        </div>
+
+        <button type="button" onclick="hideEnvelope()"
+          class="mt-4 text-xs font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2">
+          Ocultar novamente
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'amigo_secreto_familia_v1';
+    let participants = [];
+    let drawResults = [];
+
+    // Codificação Base64 segura para UTF-8 (acentos e emojis)
+    function encodePayload(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePayload(str) {
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const json = new TextDecoder().decode(bytes);
+      return JSON.parse(json);
+    }
+
+    function init() {
+      const params = new URLSearchParams(window.location.search);
+      const payload = params.get('p');
+
+      if (payload) {
+        try {
+          const data = decodePayload(payload);
+          document.getElementById('rev-giver').textContent = data.g || 'Participante';
+          document.getElementById('rev-receiver').textContent = data.r || '---';
+          document.getElementById('rev-budget').textContent = data.b || 'Até R$ 80,00';
+          document.getElementById('rev-date').textContent = data.d || 'Natal (24 ou 25/12)';
+          document.getElementById('rev-wish').textContent = data.w && data.w.trim() ? data.w : 'Livre escolha dentro do valor!';
+          document.getElementById('reveal-view').classList.remove('hidden');
+          return;
+        } catch (e) {
+          alert('Link inválido ou corrompido. Peça um novo link ao organizador.');
+        }
+      }
+
+      document.getElementById('organizer-view').classList.remove('hidden');
+      loadState();
+      renderParticipants();
+      if (drawResults.length > 0) renderLinks();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        budget: document.getElementById('rule-budget').value,
+        date: document.getElementById('rule-date').value,
+        participants,
+        drawResults
+      }));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.budget) document.getElementById('rule-budget').value = parsed.budget;
+        if (parsed.date) document.getElementById('rule-date').value = parsed.date;
+        participants = parsed.participants || [];
+        drawResults = parsed.drawResults || [];
+      } catch (e) {}
+    }
+
+    function addParticipant(e) {
+      e.preventDefault();
+      hideError();
+      const nameEl = document.getElementById('input-name');
+      const coupleEl = document.getElementById('input-couple');
+      const wishEl = document.getElementById('input-wish');
+
+      const name = nameEl.value.trim();
+      if (!name) return;
+
+      if (participants.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        showError('Já existe um participante com esse nome. Diferencie com sobrenome ou apelido.');
+        return;
+      }
+
+      participants.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        name,
+        couple: coupleEl.value.trim(),
+        wish: wishEl.value.trim()
+      });
+
+      drawResults = [];
+      document.getElementById('results-section').classList.add('hidden');
+      nameEl.value = '';
+      wishEl.value = '';
+      nameEl.focus();
+
+      saveState();
+      renderParticipants();
+    }
+
+    function removeParticipant(id) {
+      participants = participants.filter(p => p.id !== id);
+      drawResults = [];
+      document.getElementById('results-section').classList.add('hidden');
+      saveState();
+      renderParticipants();
+    }
+
+    function clearAll() {
+      if (!confirm('Deseja apagar toda a lista e recomeçar?')) return;
+      participants = [];
+      drawResults = [];
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('results-section').classList.add('hidden');
+      hideError();
+      renderParticipants();
+    }
+
+    function loadSampleFamily() {
+      participants = [
+        { id: '1', name: 'Bruno', couple: 'Casal 1', wish: 'Camiseta ou livro' },
+        { id: '2', name: 'Jessica', couple: 'Casal 1', wish: 'Perfume ou bolsa' },
+        { id: '3', name: 'Carlos', couple: 'Casal 2', wish: 'Churrasco ou vinho' },
+        { id: '4', name: 'Ana', couple: 'Casal 2', wish: 'Decoração ou chocolate' },
+        { id: '5', name: 'Tia Marta', couple: '', wish: 'Caneca ou livro de receitas' },
+        { id: '6', name: 'Vô Antônio', couple: '', wish: 'Meias ou camisa polo' }
+      ];
+      drawResults = [];
+      document.getElementById('results-section').classList.add('hidden');
+      hideError();
+      saveState();
+      renderParticipants();
+    }
+
+    function renderParticipants() {
+      const list = document.getElementById('participants-list');
+      const empty = document.getElementById('empty-state');
+      document.getElementById('count-badge').textContent = participants.length;
+
+      if (participants.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = participants.map(p => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-slate-900 text-sm">${escapeHtml(p.name)}</span>
+              ${p.couple ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">💑 ${escapeHtml(p.couple)}</span>` : ''}
+            </div>
+            ${p.wish ? `<p class="text-xs text-slate-500 truncate mt-0.5">💡 ${escapeHtml(p.wish)}</p>` : ''}
+          </div>
+          <button type="button" onclick="removeParticipant('${p.id}')"
+            class="text-xs font-semibold text-slate-400 hover:text-red-600 px-2 py-1 rounded-lg transition" title="Remover">
+            ✕
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function runDraw() {
+      hideError();
+      if (participants.length < 3) {
+        showError('Adicione pelo menos 3 participantes para realizar o sorteio.');
+        return;
+      }
+
+      const n = participants.length;
+      let validPermutation = null;
+
+      // Tenta encontrar um derangement válido respeitando bloqueio de casais
+      for (let attempt = 0; attempt < 2000; attempt++) {
+        const receivers = [...participants];
+        for (let i = receivers
